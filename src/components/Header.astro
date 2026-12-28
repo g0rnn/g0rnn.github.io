@@ -32,6 +32,12 @@ const dot = "after:ml-2.5 after:inline-block after:text-muted after:content-['·
       </a>
     ))
   }
+  {/* 로그인한 브라우저에서만 편집기 링크를 넣는다. 방문자의 화면에는 아무것도 더하지 않는다. */}
+  <script is:inline>
+    if (localStorage.getItem('gornn.session')) {
+      document.currentScript.insertAdjacentHTML('beforebegin', '<a href="/write/">write</a>');
+    }
+  </script>
   <span class="ml-auto flex items-baseline gap-2.5">
     <ThemeToggle />
   </span>

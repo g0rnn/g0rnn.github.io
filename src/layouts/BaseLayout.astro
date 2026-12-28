@@ -9,9 +9,11 @@ interface Props {
   description?: string;
   keywords?: string[];
   type?: 'website' | 'article';
+  /** 편집기 화면: 검색에서 빼고, 분석 스크립트를 싣지 않고, 넓게 쓴다. */
+  isEditor?: boolean;
 }
 
-const { title, description = SITE_DESCRIPTION, keywords = [], type = 'website' } = Astro.props;
+const { title, description = SITE_DESCRIPTION, keywords = [], type = 'website', isEditor = false } = Astro.props;
 const pageTitle = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL('/og-image.png', Astro.site);
@@ -27,6 +29,8 @@ const ogImage = new URL('/og-image.png', Astro.site);
     <link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href="/rss.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <title>{pageTitle}</title>
+    {isEditor && <meta name="robots" content="noindex, nofollow" />}
+    {isEditor && <meta name="referrer" content="no-referrer" />}
     <meta name="description" content={description} />
     {keywords.length > 0 && <meta name="keywords" content={keywords.join(', ')} />}
 
@@ -51,28 +55,39 @@ const ogImage = new URL('/og-image.png', Astro.site);
       document.documentElement.setAttribute('data-theme', theme);
     </script>
 
+    {/* 편집기에 로그인한 브라우저는 GA를 싣지 않는다. 외부 스크립트가 localStorage의 세션을 읽을 길을 줄인다. */}
     {
-      import.meta.env.PROD && (
-        <>
-          <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} />
-          <script is:inline define:vars={{ GA_ID }}>
+      import.meta.env.PROD && !isEditor && (
+        <script is:inline define:vars={{ GA_ID }}>
+          let session = null;
+          try {
+            session = localStorage.getItem('gornn.session');
+          } catch {
+            // 저장소가 막힌 브라우저는 세션도 없으니 방문자로 센다.
+          }
+          if (!session) {
+            const script = document.createElement('script');
+            script.async = true;
+            script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+            document.head.appendChild(script);
+
             window.dataLayer = window.dataLayer || [];
             function gtag() {
               dataLayer.push(arguments);
             }
             gtag('js', new Date());
             gtag('config', GA_ID);
-          </script>
-        </>
+          }
+        </script>
       )
     }
   </head>
-  <body>
+  <body class:list={[isEditor && 'editor-page']}>
     <Header />
     <hr />
     <main>
       <slot />
     </main>
-    <BackToTop />
+    {!isEditor && <BackToTop />}
   </body>
 </html>

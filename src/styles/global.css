@@ -1,5 +1,13 @@
 @import 'tailwindcss';
 
+/* 편집기 코드와 테스트에 나온 낱말이 방문자용 CSS에 섞이지 않게 한다.
+   write.astro의 미리보기 머리말은 [slug].astro와 같은 클래스만 쓴다. */
+@source not '../editor';
+@source not '../pages/write.astro';
+@source not '../../astro.config.mjs';
+@source not '../../tests';
+@source not '../../worker';
+
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /* ---------- 색상 토큰 ---------- */
