@@ -11,10 +11,7 @@ export function formatDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-// 기존 Docusaurus 태그 주소(/tags/spring-security)를 그대로 유지한다.
-export function tagSlug(tag: string): string {
-  return tag.trim().toLowerCase().replace(/\s+/g, '-');
-}
+export { tagSlug } from './tag-slug.ts';
 
 export function excerpt(text: string, length = 150): string {
   return text.length > length ? `${text.slice(0, length)}...` : text;

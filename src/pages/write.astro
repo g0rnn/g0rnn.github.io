@@ -1,0 +1,468 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { EDITOR_WORKER_URL } from '@/consts';
+---
+
+<BaseLayout title="write" description="글쓰기" isEditor>
+  <div id="editor" data-worker={EDITOR_WORKER_URL}>
+    <div data-ref="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div data-ref="result" role="status" aria-live="polite" hidden></div>
+    <noscript><p>글을 쓰려면 자바스크립트를 켜야 합니다.</p></noscript>
+
+    <section data-ref="loginView" hidden>
+      <button type="button" class="btn btn-primary" data-ref="login">GitHub로 로그인</button>
+    </section>
+
+    <section data-ref="homeView" hidden>
+      <div class="bar">
+        <h1>write</h1>
+        <button type="button" class="btn btn-primary push" data-ref="newPost">새 글 쓰기</button>
+        <button type="button" class="btn" data-ref="logout">로그아웃</button>
+      </div>
+      <div data-ref="localSection" hidden>
+        <h2>이 브라우저에 남은 글</h2>
+        <p class="hint">아직 임시저장하거나 발행하지 않은 내용입니다. 이어서 쓸 수 있습니다.</p>
+        <ul data-ref="localList" class="posts"></ul>
+      </div>
+      <h2>임시글</h2>
+      <ul data-ref="draftList" class="posts" aria-busy="true"></ul>
+      <h2>발행한 글</h2>
+      <ul data-ref="postList" class="posts" aria-busy="true"></ul>
+    </section>
+
+    <section data-ref="editView" class="edit" hidden>
+      <div class="bar">
+        <button type="button" class="btn" data-ref="back">목록</button>
+        <span data-ref="status" class="status" role="status" aria-live="polite"></span>
+        <button type="button" class="btn push" data-ref="saveDraft" title="임시저장 (Cmd/Ctrl+S)">임시저장</button>
+        <button type="button" class="btn btn-primary" data-ref="openPublish">발행</button>
+      </div>
+      <input data-ref="title" class="title" type="text" placeholder="제목" aria-label="제목" autocomplete="off" />
+      <div class="bar tools">
+        <div role="toolbar" aria-label="서식" class="group">
+          <button type="button" class="btn" data-format="bold" title="굵게 (Cmd/Ctrl+B)">굵게</button>
+          <button type="button" class="btn" data-format="link" title="링크 (Cmd/Ctrl+K)">링크</button>
+          <button type="button" class="btn" data-format="code" title="코드 (Cmd/Ctrl+E)">코드</button>
+          <button type="button" class="btn" data-ref="pickImage" title="이미지 파일 선택. 붙여넣거나 끌어다 놓아도 됩니다.">이미지</button>
+          <input data-ref="imageInput" type="file" accept="image/*,.heic,.heif" multiple hidden />
+        </div>
+        <div role="tablist" aria-label="화면" class="group tabs">
+          <button type="button" class="btn" role="tab" id="tab-write" aria-controls="pane-write" aria-selected="true">입력</button>
+          <button type="button" class="btn" role="tab" id="tab-preview" aria-controls="pane-preview" aria-selected="false" tabindex="-1">미리보기</button>
+        </div>
+      </div>
+      <div class="split" data-ref="split" data-tab="write">
+        <div id="pane-write" class="pane">
+          <textarea data-ref="body" aria-label="본문(마크다운)" placeholder="마크다운으로 본문을 써 주세요." spellcheck="false"></textarea>
+        </div>
+        <div id="pane-preview" class="pane preview" data-ref="previewPane" tabindex="0" role="region" aria-label="미리보기">
+          <p data-ref="previewError" class="error" role="alert" hidden></p>
+          <article>
+            <header class="mb-8">
+              <h1 data-ref="previewTitle" class="mt-0 mb-2"></h1>
+              <div data-ref="previewMeta" class="flex flex-wrap items-center gap-x-3 text-sm text-muted"></div>
+            </header>
+            <div data-ref="preview" class="prose"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <dialog data-ref="chooseDialog" aria-labelledby="choose-title">
+      <h2 id="choose-title" data-ref="chooseTitle"></h2>
+      <p data-ref="chooseText"></p>
+      <details data-ref="chooseDetails">
+        <summary>지금 사이트에 있는 글 보기</summary>
+        <textarea data-ref="chooseSource" readonly aria-label="지금 사이트에 있는 글"></textarea>
+      </details>
+      <div class="actions" data-ref="chooseActions"></div>
+    </dialog>
+
+    <dialog data-ref="imageDialog" aria-labelledby="image-title">
+      <form data-ref="imageForm" method="dialog">
+        <h2 id="image-title">이미지 넣기</h2>
+        <div data-ref="imageRows" class="image-rows"></div>
+        <div class="actions">
+          <button type="button" class="btn" data-ref="imageCancel">취소</button>
+          <button type="submit" class="btn btn-primary" data-ref="imageInsert">넣기</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog data-ref="publishDialog" aria-labelledby="publish-title">
+      <form data-ref="publishForm" novalidate>
+        <h2 id="publish-title">발행</h2>
+        <div data-ref="publishProblem" class="error" role="alert" hidden></div>
+        <div class="field">
+          <label for="field-slug">글 주소</label>
+          <input id="field-slug" data-ref="slug" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="hint-address error-slug" />
+          <p id="hint-address" class="hint address" data-ref="address"></p>
+          <p id="error-slug" class="error" data-ref="slugError"></p>
+        </div>
+        <div class="field">
+          <label for="field-description">설명</label>
+          <textarea id="field-description" data-ref="description" rows="3" aria-describedby="error-description"></textarea>
+          <p id="error-description" class="error" data-ref="descriptionError"></p>
+        </div>
+        <div class="field">
+          <label for="field-tag">태그</label>
+          <div class="chips" data-ref="tags"></div>
+          <input id="field-tag" data-ref="tagInput" type="text" list="known-tags" autocomplete="off" placeholder="입력하고 Enter" aria-describedby="error-tag" />
+          <datalist id="known-tags" data-ref="knownTags"></datalist>
+          <p id="error-tag" class="error" data-ref="tagError"></p>
+        </div>
+        <div class="field">
+          <label for="field-keywords">키워드</label>
+          <input id="field-keywords" data-ref="keywords" type="text" autocomplete="off" placeholder="쉼표로 나눕니다. 비우면 태그를 씁니다" />
+        </div>
+        <div class="field">
+          <label for="field-date">날짜</label>
+          <input id="field-date" data-ref="date" type="date" min="2000-01-01" aria-describedby="hint-date error-date" />
+          <p id="hint-date" class="hint" data-ref="dateHint"></p>
+          <p id="error-date" class="error" data-ref="dateError"></p>
+        </div>
+        <div class="actions">
+          <span class="status" data-ref="publishStatus" role="status" aria-live="polite"></span>
+          <button type="button" class="btn" data-ref="publishCancel">취소</button>
+          <button type="submit" class="btn btn-primary" data-ref="publishSubmit">발행</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+</BaseLayout>
+
+<script>
+  import { startEditor } from '@/editor/main.ts';
+
+  startEditor(document.getElementById('editor')!);
+</script>
+
+<style is:global>
+  .editor-page[data-view='edit'] {
+    display: flex;
+    flex-direction: column;
+    max-width: 1440px;
+    height: 100dvh;
+    padding-top: 1.5em;
+    padding-bottom: 1em;
+  }
+  /* 알림이 떠도 입력 칸이 화면 아래로 밀리지 않게 남는 높이를 채운다. */
+  .editor-page[data-view='edit'] :is(main, #editor, .edit) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  #editor {
+    .bar,
+    .group,
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .push {
+      margin-left: auto;
+    }
+    .bar h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+    [data-ref='homeView'] h2 {
+      margin: 32px 0 12px;
+      font-size: 1.1rem;
+    }
+    .hint,
+    .status {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--color-text-secondary);
+    }
+    .error {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--editor-error);
+    }
+    .error:empty {
+      display: none;
+    }
+
+    .btn {
+      padding: 4px 12px;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      color: var(--color-link);
+      border-color: currentColor;
+    }
+    .btn-primary {
+      color: var(--color-link);
+      border-color: var(--color-link);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .btn-plain {
+      color: var(--color-text-secondary);
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .btn-plain:hover {
+      color: var(--color-link);
+    }
+    :is(button, input, textarea, a, summary, .preview):focus-visible {
+      outline: 2px solid var(--color-link);
+      outline-offset: 1px;
+    }
+
+    .pane > textarea:focus-visible {
+      outline-width: 1px;
+      outline-offset: 0;
+    }
+
+    .notice {
+      margin-bottom: 16px;
+      padding: 10px 16px;
+      font-size: 0.925rem;
+      background-color: var(--color-code-bg);
+      border-radius: 6px;
+    }
+    .notice button {
+      margin-left: 8px;
+    }
+
+    .posts li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 2px 12px;
+      padding: 6px 0;
+    }
+    .posts li > a {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .posts time {
+      font-size: 0.875rem;
+      color: var(--color-text-secondary);
+    }
+
+    :is(input[type='text'], input[type='date'], textarea) {
+      width: 100%;
+      padding: 8px 12px;
+      background-color: transparent;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+    }
+    ::placeholder {
+      color: var(--color-text-secondary);
+      opacity: 1;
+    }
+    [aria-invalid='true'] {
+      border-color: var(--editor-error) !important;
+    }
+
+    .title {
+      margin: 12px 0;
+      padding: 4px 0 !important;
+      font-size: 1.5rem;
+      font-weight: 600;
+      border-width: 0 0 1px !important;
+      border-radius: 0 !important;
+    }
+    .tools {
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+      grid-template-rows: minmax(0, 1fr);
+      flex: 1 0 0;
+      min-height: 24rem;
+    }
+    .pane {
+      min-width: 0;
+      min-height: 0;
+    }
+    .pane > textarea {
+      display: block;
+      height: 100%;
+      padding: 16px;
+      resize: none;
+      font-family: var(--font-mono);
+      font-size: 0.925rem;
+      line-height: 1.7;
+      word-break: normal;
+      overflow-wrap: anywhere;
+      tab-size: 4;
+    }
+    /* 글이 화면 전체를 덮는 스타일을 써도 이 칸을 벗어나지 못하게 가둔다. */
+    .preview {
+      padding: 16px;
+      overflow: auto;
+      contain: layout paint;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+    }
+    .preview article {
+      max-width: calc(70ch - 2em);
+      margin: 0 auto;
+    }
+    .preview > .error {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      margin-bottom: 16px;
+      padding: 8px 12px;
+      background-color: var(--color-code-bg);
+      border-radius: 6px;
+    }
+    .editor-placeholder {
+      display: block;
+      margin-bottom: 16px;
+      padding: 8px 12px;
+      font-size: 0.875rem;
+      color: var(--color-text-secondary);
+      border: 1px dashed var(--color-border);
+      border-radius: 6px;
+    }
+    .tabs {
+      display: none;
+    }
+    [role='tab'][aria-selected='true'] {
+      color: var(--color-link);
+      border-color: var(--color-link);
+    }
+    .dropping textarea {
+      border: 1px dashed var(--color-link);
+    }
+
+    dialog {
+      width: min(36rem, calc(100vw - 2rem));
+      max-height: calc(100dvh - 2rem);
+      margin: auto;
+      padding: 24px;
+      overflow: auto;
+      color: var(--color-text);
+      background-color: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: 10px;
+    }
+    dialog::backdrop {
+      background-color: rgb(0 0 0 / 0.4);
+    }
+    dialog h2 {
+      margin-top: 0;
+    }
+    .actions {
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+    .actions .status {
+      margin-right: auto;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .address {
+      margin-top: 4px;
+      overflow-wrap: anywhere;
+    }
+    input[type='date'][readonly] {
+      padding-left: 0;
+      color: var(--color-text-secondary);
+      border-color: transparent;
+    }
+    input[type='date'][readonly]::-webkit-calendar-picker-indicator {
+      display: none;
+    }
+    .problem {
+      margin-top: 4px;
+      text-align: left;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+    .problem:hover {
+      text-decoration: underline;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chips:not(:empty) {
+      margin-bottom: 6px;
+    }
+    .chips button {
+      padding: 0 8px;
+      font-size: 0.875rem;
+      background-color: var(--color-code-bg);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .image-rows {
+      display: grid;
+      gap: 12px;
+    }
+    .image-row {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+    }
+    .image-row img {
+      max-height: 96px;
+      object-fit: contain;
+    }
+    details textarea {
+      height: 14rem;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    @media (max-width: 860px) {
+      .tabs {
+        display: flex;
+      }
+      .split {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 20rem;
+      }
+      .split[data-tab='write'] .preview,
+      .split[data-tab='preview'] #pane-write {
+        display: none;
+      }
+      /* iOS가 글자가 작은 입력 칸을 확대하지 않게 한다. */
+      :is(input[type='text'], input[type='date'], textarea) {
+        font-size: 16px;
+      }
+      .title {
+        font-size: 1.25rem !important;
+      }
+    }
+  }
+
+  :root {
+    --editor-error: #b42318;
+  }
+  [data-theme='dark'] {
+    --editor-error: #ff9d94;
+  }
+</style>

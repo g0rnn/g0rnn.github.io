@@ -13,3 +13,7 @@
 .env.*
 
 npm-debug.log*
+
+# 개인 메모 (공유하지 않음)
+/notes/
+/summary/

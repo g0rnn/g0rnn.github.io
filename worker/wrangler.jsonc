@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gornn-editor",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  // 요청 로그에는 URL이 남고, /auth/callback의 URL에는 GitHub 로그인 코드가 들어 있다. 켜지 않는다.
+  "observability": { "enabled": false },
+  "vars": {
+    // 쉼표로 여러 개를 적을 수 있다. 첫 번째가 로그인 실패 때 돌아갈 기본 사이트다.
+    // localhost는 여기 넣지 않는다. 로컬 개발에서는 package.json의 dev 명령이 덮어쓴다.
+    "ALLOWED_ORIGINS": "https://g0rnn.github.io"
+  },
+  "secrets": { "required": ["GITHUB_CLIENT_SECRET", "SESSION_KEY"] }
+}

@@ -31,6 +31,14 @@ const { Content } = await render(post);
             </a>
           ))
         }
+        <script is:inline data-slug={post.id}>
+          if (localStorage.getItem('gornn.session')) {
+            const edit = document.createElement('a');
+            edit.href = `/write/?edit=${encodeURIComponent(document.currentScript.dataset.slug)}`;
+            edit.textContent = '수정';
+            document.currentScript.before(edit);
+          }
+        </script>
       </div>
     </header>
     <div class="prose">
